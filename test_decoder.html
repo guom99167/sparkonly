@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>TextDecoder 编码支持测试</title>
+</head>
+<body>
+    <h1>TextDecoder 编码支持测试</h1>
+    <div id="result"></div>
+
+    <script>
+        // 测试浏览器支持的编码
+        const encodings = ['utf-8', 'gbk', 'gb18030', 'gb2312', 'big5', 'shift_jis', 'euc-jp', 'euc-kr'];
+        const results = [];
+
+        // GBK "交易卡号" 的字节
+        const gbkBytes = new Uint8Array([0xBD, 0xBB, 0xD2, 0xD7, 0xBF, 0xA8, 0xBA, 0xC5]);
+
+        encodings.forEach(enc => {
+            try {
+                const decoder = new TextDecoder(enc, { fatal: true });
+                const decoded = decoder.decode(gbkBytes);
+                results.push(`<p style="color:green">✅ ${enc}: "${decoded}"</p>`);
+            } catch (e) {
+                results.push(`<p style="color:red">❌ ${enc}: ${e.message}</p>`);
+            }
+        });
+
+        document.getElementById('result').innerHTML = `
+            <h2>解码 "交易卡号" (GBK bytes: bd bb d2 d7 bf a8 ba c5)</h2>
+            ${results.join('')}
+        `;
+    </script>
+</body>
+</html>

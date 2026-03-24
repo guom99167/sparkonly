@@ -1,0 +1,393 @@
+# 银行流水解析工具 - 预设模板系统功能概述
+## 1. 系统简介
+银行流水解析工具的预设模板系统提供3个常用平台（腾讯、支付宝、银行）的标准化字段映射模板。用户在手动映射时可以直接点击预设模板，系统自动应用模板内的映射关系，无需手动逐个字段进行映射。
+
+## 2. 核心功能
+### 2.1 预设模板管理
+系统预置3个常用平台的字段映射模板：
+
+模板名称 适用场景 说明 腾讯 财付通、微信支付 适用于腾讯系的交易记录文件（txt格式） 支付宝 支付宝交易记录 适用于支付宝导出的交易记录（xlsx格式） 银行 各大银行流水 适用于各大银行的交易流水文件（csv/xlsx格式）
+
+### 2.2 快速应用模板
+用户在手动映射界面可以：
+
+- 点击预设模板按钮（腾讯/支付宝/银行）
+- 系统自动应用模板内的映射关系
+- 用户可以在此基础上进行微调
+### 2.3 自定义保存
+用户确认映射后，可以：
+
+- 保存为自定义模板
+- 下次直接使用自定义模板
+- 支持删除和编辑自定义模板
+## 3. 字段映射关系表
+### 3.1 标准字段定义
+标准字段 字段说明 数据类型 示例 transTime 交易时间 DateTime 2023-07-06 11:23:10 amount 交易金额 Decimal 515.00 type 收支类型 String 收入/支出 opponent 交易对方 String 张三 balance 账户余额 Decimal 1000.00 note 备注 String 消费 transId 交易号 String 1000039801220101021203634700609488993310 merchantOrderNo 商户订单号 String 20250730... transType 交易类型 String 快捷支付/即时到账 payMethod 付款方式 String 余额宝/银行卡 transStatus 交易状态 String 交易成功 userBankCard 用户银行卡号 String 6225231683810672 opponentBankCard 对方银行卡号 String 6236330052296144229 opponentBank 对方银行名称 String 微众银行
+
+### 3.2 腾讯（财付通）模板映射
+标准字段 腾讯字段 说明 transTime 交易时间 交易发生的时间 amount 交易金额(分) 需要除以100转换为元 type 借贷类型 入=收入，出=支出 opponent 对手方账户名称 交易对方的账户名称 balance 账户余额(分) 需要除以100转换为元 note 备注1 优先使用备注1 transId 交易单号 财付通交易单号 userId 用户ID 用户ID（如deardan0823） userName 用户侧账号名称 用户姓名（如刘丹丹） transType 交易业务类型 如快捷支付、余额支付 transPurpose 交易用途类型 如转账 userBankCard 用户银行卡号 付款方银行卡号 opponentId 对手方ID 对手方ID（如chiguofeng5222） opponentBankCard 对手方银行卡号 收款方银行卡号 opponentBank 对手侧银行名称 收款方银行名称（如微众银行）
+
+腾讯文件完整字段列表：
+
+```
+用户ID、交易单号、大单号、用户侧账号名称、借贷类型、交易业务类型、
+交易用途类型、
+交易时间、交易金额(分)、账户余额(分)、用户银行卡号、用户侧网银联
+单号、网联/银联、
+第三方账户名称、对手方ID、对手方账户名称、对手方银行卡号、对手侧银
+行名称、
+对手侧网银联单号、网联/银联、基金公司信息、间联/非间联交易、第三方
+账户名称、
+对手方接收时间、对手方接收金额(分)、备注1、备注2
+```
+### 3.3 支付宝模板映射
+标准字段 支付宝字段 说明 transTime 创建时间 交易创建的时间 amount 交易金额 交易金额（元） type 收/支 收=收入，支=支出 opponent 交易对方信息 交易对方的名称 balance 账户余额 账户余额（元） note 商品名称 商品名称或交易说明 transId 交易号 支付宝交易号 merchantOrderNo 商户订单号 商户订单号 transType 交易类型 交易类型（如即时到账） transSource 交易来源地 交易来源地 payMethod 付款方式 付款方式（如余额宝） transStatus 交易状态 交易状态（如交易成功） userMessage 用户留言 用户留言 serviceFee 服务费(元) 服务费金额 refundAmount 成功退款(元) 退款金额 incomeAmount 收入金额(+)(元) 收入金额 expenseAmount 支出金额(-)(元) 支出金额 bankSerialNo 银行流水号 银行流水号 userBankCard 付款方银行卡号 付款方银行卡号 userBankName 付款方银行名称 付款方银行名称 opponentBankCard 收款方银行卡号 收款方银行卡号 opponentBankName 收款方银行名称 收款方银行名称
+
+支付宝文件完整字段列表：
+
+```
+交易号、商户订单号、创建时间、付款时间、交易来源地、交易类型、用户
+信息、
+交易对方信息、商品名称、交易金额、付款方式、收/支、交易状态、用户
+留言、
+对应的协查数据、收入金额(+)(元)、支出金额(-)(元)、账户余额、服务
+费(元)、
+成功退款(元)、银行流水号、关联支付宝交易号、付款方银行卡号、付款方
+银行名称、
+收款方银行卡号、收款方银行名称、收入货姓名、收入货手机、收货地址
+```
+### 3.4 银行模板映射
+标准字段 银行字段 说明 transTime 交易时间 交易发生的时间 amount 交易金额 交易金额（元） type 收付标志 收=收入，付=支出 opponent 对方户名 交易对方的户名 balance 余额 账户余额（元） note 摘要 交易摘要说明 cardNo 卡号 交易卡号 accountNo 账号 交易账号 transType 交易类型 交易类型 counterpartyAccount 对方账号 对方账号 counterpartyBank 对方开户行 对方开户银行 location 交易地点 交易地点 serialNo 流水号 交易流水号
+
+## 4. 工作流程
+```
+用户上传文件
+    ↓
+检测文件类型和表头
+    ↓
+显示手动映射界面
+    ↓
+用户选择映射方式：
+    ├─ 方式1：点击预设模板（腾讯/支付宝/银行）
+    │   ↓
+    │   自动应用模板映射
+    │   ↓
+    │   用户确认或微调
+    │   ↓
+    │   保存映射
+    │
+    ├─ 方式2：使用智能建议
+    │   ↓
+    │   系统生成建议映射
+    │   ↓
+    │   用户确认或修改
+    │   ↓
+    │   保存映射
+    │
+    └─ 方式3：完全手动映射
+        ↓
+        用户逐个字段手动映射
+        ↓
+        保存映射
+```
+## 5. 模板数据结构
+### 5.1 预设模板结构
+```
+{
+  id: "preset_tencent",
+  name: "腾讯",
+  type: "preset", // 预设模板
+  category: "payment", // 支付平台
+  description: "适用于财付通、微信支付交易记录",
+  mapping: {
+    transTime: "交易时间",
+    amount: "交易金额(分)",
+    type: "借贷类型",
+    opponent: "对手方账户名称",
+    balance: "账户余额(分)",
+    note: "备注1",
+    transId: "交易单号",
+    userId: "用户ID",
+    userName: "用户侧账号名称",
+    transType: "交易业务类型",
+    transPurpose: "交易用途类型",
+    userBankCard: "用户银行卡号",
+    opponentId: "对手方ID",
+    opponentBankCard: "对手方银行卡号",
+    opponentBank: "对手侧银行名称"
+  },
+  // 特殊处理规则
+  rules: {
+    amount: {
+      transform: "divide", // 除法转换
+      divisor: 100 // 除以100（分转元）
+    },
+    balance: {
+      transform: "divide",
+      divisor: 100
+    },
+    type: {
+      transform: "map", // 映射转换
+      mapping: {
+        "入": "收入",
+        "出": "支出"
+      }
+    }
+  }
+}
+```
+### 5.2 自定义模板结构
+```
+{
+  id: "custom_1234567890",
+  name: "自定义模板1",
+  type: "custom", // 自定义模板
+  description: "用户自定义的模板",
+  mapping: {
+    transTime: "交易时间",
+    amount: "交易金额",
+    type: "收付标志",
+    opponent: "对方户名",
+    balance: "余额",
+    note: "摘要"
+  },
+  created: "2026-03-22T10:00:00.000Z",
+  lastUsed: "2026-03-22T15:30:00.000Z",
+  usageCount: 5
+}
+```
+## 6. 界面设计
+### 6.1 模板选择区域
+```
+┌─────────────────────────────────────────┐
+│  快速应用预设模板                    │
+├─────────────────────────────────────────┤
+│  [腾讯]  [支付宝]  [银行]          │
+├─────────────────────────────────────────┤
+│  或选择自定义模板：                   │
+│  [自定义模板1 ▼]                   │
+└─────────────────────────────────────────┘
+```
+### 6.2 字段映射区域
+```
+┌─────────────────────────────────────────┐
+│  标准字段      →  原始字段         │
+├─────────────────────────────────────────┤
+│  交易时间      →  [交易时间 ▼]      │
+│  交易金额      →  [交易金额(分) ▼]  │
+│  收支类型      →  [借贷类型 ▼]      │
+│  交易对方      →  [对手方账户名称 ▼] │
+│  账户余额      →  [账户余额(分) ▼]  │
+│  备注          →  [备注1 ▼]        │
+├─────────────────────────────────────────┤
+│  [保存为自定义模板]  [确认映射]      │
+└─────────────────────────────────────────┘
+```
+## 7. 使用场景
+### 7.1 场景一：使用腾讯模板
+1. 用户上传财付通交易记录文件（TenpayTrades.txt）
+2. 系统检测到表头，显示手动映射界面
+3. 用户点击"腾讯"预设模板按钮
+4. 系统自动应用腾讯模板的映射关系：
+   - 交易时间 → 交易时间
+   - 交易金额(分) → 交易金额（自动除以100）
+   - 借贷类型 → 收支类型（入=收入，出=支出）
+   - 对手方账户名称 → 交易对方
+   - 账户余额(分) → 账户余额（自动除以100）
+   - 备注1 → 备注
+5. 用户确认映射无误后，点击"确认映射"
+6. 系统应用映射并解析数据
+### 7.2 场景二：使用支付宝模板
+1. 用户上传支付宝交易记录文件（alipay.xlsx）
+2. 用户点击"支付宝"预设模板按钮
+3. 系统自动应用支付宝模板的映射关系：
+   - 创建时间 → 交易时间
+   - 交易金额 → 交易金额
+   - 收/支 → 收支类型
+   - 交易对方信息 → 交易对方
+   - 账户余额 → 账户余额
+   - 商品名称 → 备注
+4. 用户确认映射无误后，点击"确认映射"
+5. 系统应用映射并解析数据
+### 7.3 场景三：使用银行模板
+1. 用户上传银行流水文件
+2. 用户点击"银行"预设模板按钮
+3. 系统自动应用银行模板的映射关系
+4. 用户确认映射无误后，点击"确认映射"
+5. 系统应用映射并解析数据
+### 7.4 场景四：创建自定义模板
+1. 用户上传特殊格式的文件
+2. 用户手动配置字段映射
+3. 用户点击"保存为自定义模板"
+4. 输入模板名称和描述
+5. 下次上传相同格式文件时，直接选择自定义模板
+## 8. 技术实现
+### 8.1 文件结构
+```
+src/
+├── lib/
+│   ├── TemplateManager.js      # 模板管理器（扩展）
+│   ├── FieldMappingManager.js # 字段映射管理器
+│   └── PresetTemplates.js    # 预设模板配置（新增）
+└── app.js                    # 主应用脚本（已修改）
+```
+### 8.2 PresetTemplates.js - 预设模板配置
+```
+// 预设模板配置
+const PRESET_TEMPLATES = {
+  tencent: {
+    id: "preset_tencent",
+    name: "腾讯",
+    type: "preset",
+    category: "payment",
+    description: "适用于财付通、微信支付交易记录",
+    mapping: {
+      transTime: "交易时间",
+      amount: "交易金额(分)",
+      type: "借贷类型",
+      opponent: "对手方账户名称",
+      balance: "账户余额(分)",
+      note: "备注1",
+      transId: "交易单号",
+      userId: "用户ID",
+      userName: "用户侧账号名称",
+      transType: "交易业务类型",
+      transPurpose: "交易用途类型",
+      userBankCard: "用户银行卡号",
+      opponentId: "对手方ID",
+      opponentBankCard: "对手方银行卡号",
+      opponentBank: "对手侧银行名称"
+    },
+    rules: {
+      amount: { transform: "divide", divisor: 100 },
+      balance: { transform: "divide", divisor: 100 },
+      type: { transform: "map", mapping: { "入": "收入", 
+      "出": "支出" } }
+    }
+  },
+  
+  alipay: {
+    id: "preset_alipay",
+    name: "支付宝",
+    type: "preset",
+    category: "payment",
+    description: "适用于支付宝交易记录",
+    mapping: {
+      transTime: "创建时间",
+      amount: "交易金额",
+      type: "收/支",
+      opponent: "交易对方信息",
+      balance: "账户余额",
+      note: "商品名称",
+      transId: "交易号",
+      merchantOrderNo: "商户订单号",
+      transType: "交易类型",
+      transSource: "交易来源地",
+      payMethod: "付款方式",
+      transStatus: "交易状态",
+      userMessage: "用户留言",
+      serviceFee: "服务费(元)",
+      refundAmount: "成功退款(元)",
+      incomeAmount: "收入金额(+)(元)",
+      expenseAmount: "支出金额(-)(元)",
+      bankSerialNo: "银行流水号",
+      userBankCard: "付款方银行卡号",
+      userBankName: "付款方银行名称",
+      opponentBankCard: "收款方银行卡号",
+      opponentBankName: "收款方银行名称"
+    },
+    rules: {
+      type: { transform: "map", mapping: { "收入": "收入
+      ", "支出": "支出" } }
+    }
+  },
+  
+  bank: {
+    id: "preset_bank",
+    name: "银行",
+    type: "preset",
+    category: "bank",
+    description: "适用于各大银行交易流水",
+    mapping: {
+      transTime: "交易时间",
+      amount: "交易金额",
+      type: "收付标志",
+      opponent: "对方户名",
+      balance: "余额",
+      note: "摘要",
+      cardNo: "卡号",
+      accountNo: "账号",
+      transType: "交易类型",
+      counterpartyAccount: "对方账号",
+      counterpartyBank: "对方开户行",
+      location: "交易地点",
+      serialNo: "流水号"
+    },
+    rules: {
+      type: { transform: "map", mapping: { "收": "收入", 
+      "付": "支出", "借": "支出", "贷": "收入" } }
+    }
+  }
+};
+
+// 导出预设模板
+if (typeof window !== 'undefined') {
+  window.PRESET_TEMPLATES = PRESET_TEMPLATES;
+}
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = PRESET_TEMPLATES;
+}
+```
+### 8.3 TemplateManager.js - 扩展方法
+方法名 功能描述 getPresetTemplates() 获取所有预设模板 getPresetTemplate(id) 根据ID获取预设模板 applyPresetTemplate(id) 应用预设模板到当前映射 saveCustomTemplate() 保存自定义模板 getCustomTemplates() 获取所有自定义模板 deleteCustomTemplate(id) 删除自定义模板
+
+### 8.4 数据存储
+- 预设模板 ：硬编码在 PresetTemplates.js 中
+- 自定义模板 ：存储在 localStorage.getItem('bankParserCustomTemplates')
+- 自动清理 ：超过30个自定义模板时自动清理最久未使用的
+## 9. 特殊处理规则
+### 9.1 金额单位转换
+模板 原始单位 转换规则 目标单位 腾讯 分 除以100 元 支付宝 元 无需转换 元 银行 元 无需转换 元
+
+### 9.2 收支类型映射
+模板 原始值 映射值 腾讯 入 收入 腾讯 出 支出 支付宝 收入 收入 支付宝 支出 支出 银行 收 收入 银行 付 支出 银行 借 支出 银行 贷 收入
+
+## 10. 优势总结
+优势 说明 快速便捷 一键应用预设模板，无需手动逐个映射 覆盖广泛 覆盖腾讯、支付宝、银行三大主流平台 精准匹配 基于实际文件字段结构，映射关系准确 智能转换 自动处理金额单位转换（分转元） 类型映射 自动映射收支类型（入/出 → 收入/支出） 灵活扩展 支持用户创建自定义模板 持久化存储 自定义模板保存在本地，刷新不丢失 简单直观 界面简洁，操作流程清晰
+
+## 11. 实施步骤
+### 11.1 第一阶段：创建预设模板
+1. 创建 PresetTemplates.js 文件
+2. 定义3个预设模板（腾讯、支付宝、银行）
+3. 配置字段映射关系和转换规则
+### 11.2 第二阶段：扩展模板管理器
+1. 在 TemplateManager.js 中添加预设模板相关方法
+2. 实现自定义模板的增删改查功能
+3. 实现模板应用逻辑
+### 11.3 第三阶段：修改界面
+1. 在手动映射界面添加预设模板按钮
+2. 添加自定义模板下拉选择框
+3. 添加"保存为自定义模板"按钮
+### 11.4 第四阶段：集成到主流程
+1. 修改 app.js 中的 forceManualMapping 函数
+2. 集成预设模板选择功能
+3. 测试完整流程
+## 12. 测试计划
+### 12.1 预设模板测试
+- 测试腾讯模板应用（TenpayTrades.txt）
+- 测试支付宝模板应用（alipay.xlsx）
+- 测试银行模板应用（银行csv/xlsx）
+- 测试金额单位转换（分转元）
+- 测试收支类型映射
+### 12.2 自定义模板测试
+- 测试创建自定义模板
+- 测试应用自定义模板
+- 测试编辑自定义模板
+- 测试删除自定义模板
+- 测试自定义模板持久化
+### 12.3 集成测试
+- 测试完整上传流程
+- 测试文件解析正确性
+- 测试数据导出功能
+- 测试多文件批量处理

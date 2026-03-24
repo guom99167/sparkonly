@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>日期解析测试</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/dayjs/1.11.10/dayjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/iconv-lite/0.6.3/iconv-lite.min.js"></script>
+</head>
+<body>
+    <h1>交易时间解析测试</h1>
+    <input type="file" id="fileInput" accept=".csv">
+    <div id="output"></div>
+
+<script>
+// 简化的DataProcessor日期解析部分
+class DateParserTest {
+    constructor() {
+        this.dayjs = window.dayjs;
+    }
+
+    normalizeDate(dateValue, dateFormat) {
+        if (!dateValue) return null;
+        if (dateValue instanceof Date) return this.formatDate(dateValue);
+
+        const str = String(dateValue).trim();
+
+        try {
+            if (dateFormat) {
+                const parsedDate = this.parseDateByFormat(str, dateFormat);
+                if (parsedDate) {
+                    return this.formatDate(parsedDate);
+                }
+            }
+
+            const parsedDate = this.smartParseDate(str);
+            if (parsedDate) {
+                return this.formatDate(parsedDate);
+            }
+
+            if (this.dayjs) {
+                const dayjsDate = this.dayjs(str);
+                if (dayjsDate.isValid()) {
+                    return dayjsDate.format('YYYY/MM/DD HH:mm:ss');
+                }
+            }
+
+            const date = new Date(str);
+            if (!isNaN(date.getTime())) {
+                return this.formatDate(date);
+            }
+
+        } catch (error) {
+            console.error('日期标准化错误:', error, dateValue);
+        }
+
+        console.warn('⚠️ 无法解析日期格式:', str);
+        return str;
+    }
+
+    smartParseDate(dateString) {
+        if (!dateString || typeof dateString !== 'string') return null;
+
+        const str = dateString.trim();
+
+        const parsers = [
+            { pattern: /^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2}):(\d{2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], m[4], m[5], m[6]) },
+            { pattern: /^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], m[4], m[5], 0) },
+            { pattern: /^(\d{4})-(\d{1,2})-(\d{1,2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], 0, 0, 0) },
+            { pattern: /^(\d{4})\/(\d{1,2})\/(\d{1,2})[T ](\d{1,2}):(\d{2}):(\d{2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], m[4], m[5], m[6]) },
+            { pattern: /^(\d{4})\/(\d{1,2})\/(\d{1,2})[T ](\d{1,2}):(\d{2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], m[4], m[5], 0) },
+            { pattern: /^(\d{4})\/(\d{1,2})\/(\d{1,2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], 0, 0, 0) },
+            { pattern: /^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], m[4], m[5], m[6]) },
+            { pattern: /^(\d{4})(\d{2})(\d{2})$/, fn: (m) => this.createDate(m[1], m[2], m[3], 0, 0, 0) },
+            { pattern: /^(\d{4})年(\d{1,2})月(\d{1,2})日[\s]*(\d{1,2})时(\d{2})分(\d{2})秒$/, fn: (m) => this.createDate(m[1], m[2], m[3], m[4], m[5], m[6]) },
+            { pattern: /^(\d{4})年(\d{1,2})月(\d{1,2})日[\s]*(\d{1,2})时(\d{2})分$/, fn: (m) => this.createDate(m[1], m[2], m[3], m[4], m[5], 0) },
+            { pattern: /^(\d{4})年(\d{1,2})月(\d{1,2})日$/, fn: (m) => this.createDate(m[1], m[2], m[3], 0, 0, 0) },
+        ];
+
+        for (const parser of parsers) {
+            const match = str.match(parser.pattern);
+            if (match) {
+                try {
+                    const date = parser.fn(match);
+                    if (date && !isNaN(date.getTime())) {
+                        console.log(`✅ 日期解析成功 [${parser.pattern}]: ${str} -> ${this.formatDate(date)}`);
+                        return date;
+                    }
+                } catch (e) {
+                    console.warn(`⚠️ 日期解析失败 [${parser.pattern}]: ${str}`, e);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    createDate(year, month, day, hours = 0, minutes = 0, seconds = 0) {
+        const y = parseInt(year, 10);
+        const m = parseInt(month, 10);
+        const d = parseInt(day, 10);
+        const h = parseInt(hours, 10);
+        const min = parseInt(minutes, 10);
+        const s = parseInt(seconds, 10);
+
+        if (y < 1900 || y > 2100) return null;
+        if (m < 1 || m > 12) return null;
+        if (d < 1 || d > 31) return null;
+        if (h < 0 || h > 23) return null;
+        if (min < 0 || min > 59) return null;
+        if (s < 0 || s > 59) return null;
+
+        const daysInMonth = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+        const isLeapYear = (y % 4 === 0 && y % 100 !== 0) || (y % 400 === 0);
+        if (m === 2 && isLeapYear) {
+            if (d > 29) return null;
+        } else {
+            if (d > daysInMonth[m - 1]) return null;
+        }
+
+        return new Date(y, m - 1, d, h, min, s);
+    }
+
+    formatDate(date) {
+        if (!(date instanceof Date)) return null;
+
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        const hours = String(date.getHours()).padStart(2, '0');
+        const minutes = String(date.getMinutes()).padStart(2, '0');
+        const seconds = String(date.getSeconds()).padStart(2, '0');
+
+        return `${year}/${month}/${day} ${hours}:${minutes}:${seconds}`;
+    }
+
+    parseDateByFormat(dateString, format) {
+        if (!dateString || typeof dateString !== 'string') return null;
+
+        try {
+            const str = dateString.trim();
+            let year, month, day, hours = 0, minutes = 0, seconds = 0;
+
+            if (format === 'YYYY-MM-DD') {
+                const match = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+                if (match) {
+                    [_, year, month, day] = match;
+                }
+            } else if (format === 'YYYY-MM-DD HH:mm:ss') {
+                const match = str.match(/^(\d{4})-(\d{1,2})-(\d{1,2})[T ](\d{1,2}):(\d{2}):(\d{2})/);
+                if (match) {
+                    [_, year, month, day, hours, minutes, seconds] = match;
+                }
+            }
+
+            if (!year || !month || !day) {
+                return null;
+            }
+
+            return new Date(
+                parseInt(year),
+                parseInt(month) - 1,
+                parseInt(day),
+                hours, minutes, seconds
+            );
+
+        } catch (error) {
+            console.error('按格式解析日期错误:', error, dateString, format);
+            return null;
+        }
+    }
+}
+
+// 测试函数
+const tester = new DateParserTest();
+
+function testDateParsing() {
+    const testCases = [
+        '2023-07-06 11:23:10',
+        '2023-07-08 04:15:34',
+        '2024-03-21 00:00:00',
+        '2015-03-21 14:18:36',
+    ];
+
+    let output = '<h2>日期解析测试</h2><table border="1"><tr><th>输入</th><th>输出</th><th>状态</th></tr>';
+
+    for (const testCase of testCases) {
+        const result = tester.normalizeDate(testCase);
+        const isValid = result && result.includes('/');
+        output += `<tr><td>${testCase}</td><td>${result}</td><td style="color:${isValid ? 'green' : 'red'}">${isValid ? '✅ 成功' : '❌ 失败'}</td></tr>`;
+    }
+
+    output += '</table>';
+    document.getElementById('output').innerHTML += output;
+}
+
+// 文件处理
+document.getElementById('fileInput').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        const arrayBuffer = event.target.result;
+
+        // 尝试检测编码
+        const uint8Array = new Uint8Array(arrayBuffer.slice(0, Math.min(100, arrayBuffer.byteLength)));
+        let encoding = 'UTF-8';
+
+        // 简单的GBK检测
+        let gbkIndicator = 0;
+        for (let i = 0; i < uint8Array.length; i++) {
+            if (uint8Array[i] >= 0x80 && uint8Array[i] <= 0xFF) {
+                gbkIndicator++;
+            }
+        }
+        if (gbkIndicator > 5) {
+            encoding = 'GBK';
+        }
+
+        // 解码
+        let text;
+        try {
+            if (encoding === 'GBK') {
+                // 使用 TextDecoder 尝试 GBK
+                const decoder = new TextDecoder('gb18030', { fatal: false });
+                text = decoder.decode(arrayBuffer);
+            } else {
+                text = new TextDecoder('utf-8').decode(arrayBuffer);
+            }
+        } catch (e) {
+            text = new TextDecoder('utf-8').decode(arrayBuffer);
+        }
+
+        console.log('解码后文本前200字符:', text.substring(0, 200));
+
+        // 使用 PapaParse 解析
+        Papa.parse(text, {
+            header: true,
+            skipEmptyLines: true,
+            complete: function(results) {
+                console.log('解析结果:', results);
+                displayResults(results.data, results.meta.fields);
+            },
+            error: function(err) {
+                console.error('解析错误:', err);
+            }
+        });
+    };
+    reader.readAsArrayBuffer(file);
+});
+
+function displayResults(data, fields) {
+    let output = '<h2>CSV解析结果</h2>';
+    output += '<p>表头: ' + fields.join(', ') + '</p>';
+
+    // 查找日期字段
+    const dateField = fields.find(f =>
+        f.includes('时间') || f.includes('日期') || f.includes('time') || f.includes('date')
+    );
+
+    if (!dateField) {
+        output += '<p style="color:red">❌ 未找到日期字段</p>';
+        document.getElementById('output').innerHTML += output;
+        return;
+    }
+
+    output += `<p>找到的日期字段: <b>${dateField}</b></p>`;
+    output += '<table border="1"><tr><th>原始值</th><th>解析后</th><th>状态</th></tr>';
+
+    let successCount = 0;
+    let failCount = 0;
+
+    for (let i = 0; i < Math.min(20, data.length); i++) {
+        const row = data[i];
+        const rawValue = row[dateField];
+        const parsedValue = tester.normalizeDate(rawValue);
+        const isValid = parsedValue && parsedValue.includes('/');
+
+        if (isValid) successCount++;
+        else failCount++;
+
+        output += `<tr>
+            <td>${rawValue}</td>
+            <td>${parsedValue}</td>
+            <td style="color:${isValid ? 'green' : 'red'}">${isValid ? '✅' : '❌'}</td>
+        </tr>`;
+    }
+
+    output += '</table>';
+    output += `<p>成功: ${successCount}, 失败: ${failCount}</p>`;
+
+    document.getElementById('output').innerHTML += output;
+}
+
+// 运行测试
+testDateParsing();
+</script>
+</body>
+</html>

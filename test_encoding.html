@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>编码检测测试</title>
+</head>
+<body>
+    <h1>CSV 编码检测测试</h1>
+    <input type="file" id="fileInput" accept=".csv">
+    <div id="result"></div>
+
+    <script>
+        // 编码检测函数（复制自 FieldMappingManager.js）
+        function detectEncoding(arrayBuffer) {
+            const bytes = new Uint8Array(arrayBuffer);
+
+            // 检查 BOM
+            if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
+                return { encoding: 'UTF-8', hasBOM: true, bomLength: 3 };
+            }
+            if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+                return { encoding: 'UTF-16LE', hasBOM: true, bomLength: 2 };
+            }
+            if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+                return { encoding: 'UTF-16BE', hasBOM: true, bomLength: 2 };
+            }
+
+            // 检查是否可能是 UTF-8
+            let isPossibleUTF8 = true;
+            let i = 0;
+            while (i < bytes.length && i < 1000) {
+                const byte = bytes[i];
+                if (byte <= 0x7F) {
+                    i++;
+                } else if ((byte & 0xE0) === 0xC0) {
+                    if (i + 1 >= bytes.length || (bytes[i + 1] & 0xC0) !== 0x80) {
+                        isPossibleUTF8 = false;
+                        break;
+                    }
+                    i += 2;
+                } else if ((byte & 0xF0) === 0xE0) {
+                    if (i + 2 >= bytes.length || (bytes[i + 1] & 0xC0) !== 0x80 || (bytes[i + 2] & 0xC0) !== 0x80) {
+                        isPossibleUTF8 = false;
+                        break;
+                    }
+                    i += 3;
+                } else if ((byte & 0xF8) === 0xF0) {
+                    if (i + 3 >= bytes.length || (bytes[i + 1] & 0xC0) !== 0x80 || (bytes[i + 2] & 0xC0) !== 0x80 || (bytes[i + 3] & 0xC0) !== 0x80) {
+                        isPossibleUTF8 = false;
+                        break;
+                    }
+                    i += 4;
+                } else {
+                    isPossibleUTF8 = false;
+                    break;
+                }
+            }
+
+            // 统计 GBK 特征字节
+            let gbkIndicator = 0;
+            for (let j = 0; j < Math.min(bytes.length, 2000); j++) {
+                const b = bytes[j];
+                if (b >= 0x81 && b <= 0xFE) {
+                    if (j + 1 < bytes.length) {
+                        const b2 = bytes[j + 1];
+                        if ((b2 >= 0x40 && b2 <= 0x7E) || (b2 >= 0x80 && b2 <= 0xFE)) {
+                            gbkIndicator++;
+                            j++;
+                        }
+                    }
+                }
+            }
+
+            console.log('检测统计:', { isPossibleUTF8, gbkIndicator });
+
+            if (!isPossibleUTF8 && gbkIndicator > 5) {
+                return { encoding: 'GBK', hasBOM: false, bomLength: 0 };
+            }
+
+            return { encoding: 'UTF-8', hasBOM: false, bomLength: 0 };
+        }
+
+        function decodeText(arrayBuffer, encoding) {
+            try {
+                // 标准化编码名称
+                const normalizedEncoding = encoding.toLowerCase().replace(/-/g, '');
+                let decoder;
+
+                // 尝试创建 TextDecoder
+                try {
+                    decoder = new TextDecoder(encoding, { fatal: true });
+                } catch (e) {
+                    // 如果浏览器不支持该编码，尝试使用别名
+                    if (normalizedEncoding === 'gbk' || normalizedEncoding === 'gb2312') {
+                        try {
+                            decoder = new TextDecoder('gb18030', { fatal: true });
+                        } catch (e2) {
+                            console.warn('TextDecoder 不支持 GBK/GB18030，尝试使用 utf-8 后备');
+                            decoder = new TextDecoder('utf-8', { fatal: false });
+                        }
+                    } else {
+                        decoder = new TextDecoder('utf-8', { fatal: false });
+                    }
+                }
+
+                return decoder.decode(arrayBuffer);
+            } catch (e) {
+                console.error('解码失败:', e);
+                // 最后尝试 utf-8
+                try {
+                    return new TextDecoder('utf-8').decode(arrayBuffer);
+                } catch (e2) {
+                    return '';
+                }
+            }
+        }
+
+        document.getElementById('fileInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>正在读取...</p>';
+
+            const reader = new FileReader();
+            reader.onload = (event) => {
+                const arrayBuffer = event.target.result;
+
+                // 显示前50字节
+                const bytes = new Uint8Array(arrayBuffer.slice(0, 50));
+                const hexStr = Array.from(bytes).map(b => b.toString(16).padStart(2, '0')).join(' ');
+
+                // 检测编码
+                const encodingInfo = detectEncoding(arrayBuffer);
+
+                // 解码
+                let text;
+                if (encodingInfo.encoding === 'UTF-8') {
+                    const buffer = encodingInfo.hasBOM
+                        ? arrayBuffer.slice(encodingInfo.bomLength)
+                        : arrayBuffer;
+                    text = decodeText(buffer, 'UTF-8');
+                } else {
+                    text = decodeText(arrayBuffer, encodingInfo.encoding);
+                }
+
+                // 显示结果
+                const firstLine = text.split('\n')[0];
+                const headers = firstLine.split(',').map(h => h.trim());
+
+                resultDiv.innerHTML = `
+                    <h2>检测结果</h2>
+                    <p><strong>文件名:</strong> ${file.name}</p>
+                    <p><strong>文件大小:</strong> ${file.size} bytes</p>
+                    <p><strong>前50字节 (hex):</strong> ${hexStr}</p>
+                    <p><strong>检测到编码:</strong> ${encodingInfo.encoding}</p>
+                    <p><strong>是否有BOM:</strong> ${encodingInfo.hasBOM}</p>
+                    <hr>
+                    <h3>解码后的第一行（表头）:</h3>
+                    <pre style="background:#f5f5f5;padding:10px;overflow:auto;">${firstLine}</pre>
+                    <h3>解析的字段列表:</h3>
+                    <ul>
+                        ${headers.map((h, i) => `<li>字段${i + 1}: "${h}"</li>`).join('')}
+                    </ul>
+                `;
+
+                console.log('编码检测结果:', encodingInfo);
+                console.log('解码后文本:', firstLine);
+            };
+            reader.readAsArrayBuffer(file);
+        });
+    </script>
+</body>
+</html>
